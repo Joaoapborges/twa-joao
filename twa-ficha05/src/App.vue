@@ -1,40 +1,61 @@
-<script setup>
-import { ref, computed } from 'vue'
-import { search, byCategory, sortByPrice, categories } from './catalog.js'
 
-const status = ref('loading') // 'loading' | 'error' | 'ready'
-const error = ref(null)
-const items = ref([])
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { search, byCategory, sortByPrice, categories } from './catalog.js'
+import { getJSON } from './api/getJSON.js'
+import { useLoad } from './composables/useLoad.js'
+
+import ItemList from './components/ItemList.vue'
+import ItemDetail from './components/ItemDetail.vue'
+import ItemForm from './components/ItemForm.vue'
+
+// Estado dos controlos
 const query = ref('')
 const category = ref('')
 const sortDir = ref('desc')
 const selectedId = ref(null)
 
+// Carregamento dos dados (fetcher)
+const { status, error, data: items, load } = useLoad(() =>
+  getJSON('/items.json')
+)
+
+// Pesquisa, filtragem e ordenação
 const visible = computed(() => {
-  let result = search(items.value, query.value)
-  if (category.value !== '') result = byCategory(result, category.value)
+  let result = search(items.value ?? [], query.value)
+
+  if (category.value !== '') {
+    result = byCategory(result, category.value)
+  }
+
   return sortByPrice(result, sortDir.value)
 })
 
-const cats = computed(() => categories(items.value))
+// Categorias disponíveis
+const cats = computed(() => categories(items.value ?? []))
 
-const selected = computed(() => items.value.find((i) => i.id === selectedId.value))
+// Produto selecionado
+const selected = computed(() =>
+  (items.value ?? []).find(i => i.id === selectedId.value)
+)
 
-async function load(url = '/items.json') {
-  status.value = 'loading'
-  error.value = null
-  try {
-    const res = await fetch(url)
-    if (!res.ok) throw new Error(`HTTP ${res.status} — ${url}`)
-    items.value = await res.json()
-    status.value = 'ready'
-  } catch (err) {
-    status.value = 'error'
-    error.value = err.message
-  }
+// Próximo ID disponível
+const nextId = computed(() =>
+  Math.max(0, ...(items.value ?? []).map(i => i.id)) + 1
+)
+
+// Adicionar produto
+function addItem(item) {
+  items.value.push({
+    id: nextId.value,
+    ...item
+  })
 }
 
-load()
+// Parte 5 — watch
+watch(query, () => {
+  selectedId.value = null
+})
 </script>
 
 <template>
@@ -43,16 +64,26 @@ load()
 
     <div class="controls">
       <input v-model="query" placeholder="Search…" />
+
       <select v-model="category">
         <option value="">All</option>
-        <option v-for="c in cats" :key="c" :value="c">{{ c }}</option>
+        <option
+          v-for="c in cats"
+          :key="c"
+          :value="c"
+        >
+          {{ c }}
+        </option>
       </select>
+
       <button @click="sortDir = sortDir === 'desc' ? 'asc' : 'desc'">
         Price {{ sortDir === 'desc' ? '↓' : '↑' }}
       </button>
     </div>
 
-    <p v-if="status === 'loading'">Loading…</p>
+    <p v-if="status === 'loading'">
+      Loading…
+    </p>
 
     <div v-else-if="status === 'error'">
       <p>Something went wrong: {{ error }}</p>
@@ -60,36 +91,39 @@ load()
     </div>
 
     <template v-else>
-      <p v-if="visible.length === 0">No results for "{{ query }}"</p>
-      <p v-else>{{ visible.length }} items</p>
+      <p v-if="visible.length === 0">
+        No results for "{{ query }}"
+      </p>
 
-      <ul>
-        <li
-          v-for="item in visible"
-          :key="item.id"
-          :class="{ selected: item.id === selectedId }"
-          @click="selectedId = item.id"
-        >
-          {{ item.name }} — {{ item.price }}
-        </li>
-      </ul>
+      <p v-else>
+        {{ visible.length }} items
+      </p>
 
-      <section v-if="selected">
-        <h2>{{ selected.name }}</h2>
-        <p>Price: {{ selected.price }}</p>
-        <p>Tags: {{ selected.tags.join(', ') }}</p>
-        <!-- objeto aninhado: troca "details" pelo nome real no teu items.json -->
-        <p>{{ selected.details }}</p>
-      </section>
+      <ItemList
+        :items="visible"
+        :selectedId="selectedId"
+        @select="selectedId = $event"
+      />
+
+      <ItemDetail
+        v-if="selected"
+        :item="selected"
+      />
+
+      <h2>Add Product</h2>
+
+      <ItemForm
+        :cats="cats"
+        @save="addItem"
+      />
     </template>
   </main>
 </template>
 
 <style scoped>
-.controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-ul { list-style: none; padding: 0; }
-li { padding: 0.4rem 0.6rem; cursor: pointer; }
-li:hover { background: #eee; }
-.selected { background: #cde; font-weight: bold; }
-section { margin-top: 1rem; padding: 1rem; border: 1px solid #ccc; }
+.controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
 </style>
