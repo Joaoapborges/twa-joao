@@ -1,26 +1,25 @@
-
-# Ficha 05 — Componentes e Formulários
+# Ficha 06 — Rotas e Paginação
 
 ## Como executar
 1. npm install
 2. npm run dev
 
 ## Funcionalidades
+- Navegação entre páginas com Vue Router
+- Rotas para catálogo, detalhes e criação de produtos
+- Estado partilhado através do store.js
+- Pesquisa, filtragem e ordenação de produtos
 - Componentes ItemList, ItemDetail e ItemForm
-- Comunicação através de props e emits
-- Formulário com validação
-- Carregamento de dados com useLoad
-- Limpeza de seleção com watch
+- Criação de produtos com formulário e validação
+- Carregamento de dados e tratamento de erros
+- Navegação através de router.push()
+- Página 404 para rotas inexistentes
 
 ## Reflexão
-1. O ItemList utiliza emit porque o estado pertence ao pai.
-   Isto mantém uma comunicação organizada entre componentes.
-2. computed calcula valores derivados; watch executa efeitos
-   quando os dados mudam.
-3. useLoad evita repetir os estados de carregamento, erro e dados.
-   Sem onMounted no composable, cada componente teria de o chamar.
-4. HTML e computed melhoram a validação no cliente.
-   A validação na API é a que protege efetivamente os dados.
+1. Com um ref, a página não ficaria guardada no URL. O reload e os botões de voltar e avançar não manteriam a paginação.
+2. O produto continua na lista porque o store mantém os dados durante a navegação. Desaparece no reload porque está apenas em memória. 
+3. O onMounted executa quando o componente é montado. O watch é necessário quando mudam parâmetros da mesma rota e o componente é reutilizado.
+4. Para o nosso projeto escolheria SPA, porque é uma aplicação interativa. Para o site público do ISLA escolheria SSG, pela rapidez de carregamento e melhor SEO.
 
 ## Utilização de IA
 Foi utilizado o ChatGPT como apoio à aprendizagem,
