@@ -69,4 +69,33 @@ app.post('/api/items', (req, res) => {
     res.status(201).json(item)
 })
 
+
+app.put('/api/items/:id', (req, res) => {
+    const i = items.findIndex((x) => x.id === Number(req.params.id))
+
+    if (i === -1) {
+        return res.status(404).json({ error: 'not found' })
+    }
+
+    items[i] = {
+        ...req.body,
+        id: items[i].id
+    }
+
+    res.json(items[i])
+})
+
+
+app.delete('/api/items/:id', (req, res) => {
+    const i = items.findIndex((x) => x.id === Number(req.params.id))
+
+    if (i === -1) {
+        return res.status(404).json({ error: 'not found' })
+    }
+
+    items.splice(i, 1)
+
+    res.status(204).end()
+})
+
 app.listen(3000, () => console.log('http://localhost:3000'))
