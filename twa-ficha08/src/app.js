@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { search } from './catalog.js'
 
 const app = express()
+app.use(express.json())
 
 const items = JSON.parse(
     await readFile(new URL('../data/items.json', import.meta.url), 'utf8')
@@ -36,5 +37,36 @@ app.get('/api/items/:id', (req, res) => {
     res.json(item)
 })
 
+
+app.post('/api/items', (req, res) => {
+    const { name = '', price } = req.body ?? {}
+
+    const errors = {}
+
+    if (name.trim().length < 3) {
+        errors.name = 'at least 3 characters'
+    }
+
+    if (!(price > 0)) {
+        errors.price = 'must be > 0'
+    }
+
+    if (Object.keys(errors).length) {
+        return res.status(400).json({ errors })
+    }
+
+    const id = Math.max(0, ...items.map((i) => i.id)) + 1
+
+    const item = {
+        tags: [],
+        ...req.body,
+        id,
+        name: name.trim()
+    }
+
+    items.push(item)
+
+    res.status(201).json(item)
+})
 
 app.listen(3000, () => console.log('http://localhost:3000'))
