@@ -1,0 +1,40 @@
+import express from 'express'
+import { readFile } from 'node:fs/promises'
+import { search } from './catalog.js'
+
+const app = express()
+
+const items = JSON.parse(
+    await readFile(new URL('../data/items.json', import.meta.url), 'utf8')
+)
+
+// rotas
+
+app.get('/api/health', (req, res) => {
+    res.json({ ok: true, time: new Date() })
+})
+
+
+app.get('/api/items', (req, res) => {
+    const { q } = req.query
+
+    res.json(q ? search(items, q) : items)
+})
+
+
+app.get('/api/items/:id', (req, res) => {
+    const id = Number(req.params.id)
+
+    const item = items.find((i) => i.id === id)
+
+    if (!item) {
+        return res.status(404).json({
+            error: `item ${id} not found`
+        })
+    }
+
+    res.json(item)
+})
+
+
+app.listen(3000, () => console.log('http://localhost:3000'))
